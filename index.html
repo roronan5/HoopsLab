@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hoops Lab</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Hoops Lab">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#ff7a1a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--bg:#f4f1ec;--card:#fff;--tx:#1b1b1f;--mu:#777;--bd:#e4dfd7;--b:#ff7a1a;--m:#4f6bff;--c:#1fb37a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111114;--card:#1c1c21;--tx:#f2f2f4;--mu:#8e8e98;--bd:#2c2c33;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#111114;--card:#1c1c21;--tx:#f2f2f4;--mu:#8e8e98;--bd:#2c2c33;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;padding-bottom:76px}
+main{max-width:640px;margin:auto;padding:14px}
+h1{font-size:22px;margin:4px 0 12px}h2{font-size:15px;margin:18px 0 8px;color:var(--mu);text-transform:uppercase;letter-spacing:.05em}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px;margin-bottom:10px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.k{font-size:24px;font-weight:700}.l{font-size:12px;color:var(--mu)}
+input,select,textarea,button{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:9px;width:100%;min-width:0}
+textarea{min-height:80px}
+.row{display:flex;gap:6px;margin-bottom:6px}
+button{background:var(--b);color:#fff;border:0;font-weight:600;cursor:pointer}
+button.g{background:var(--bg);color:var(--tx);border:1px solid var(--bd)}
+button.x{width:34px;flex:none;background:none;color:var(--mu);padding:4px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{background:none;color:var(--mu);border-radius:0;padding:10px 2px;font-size:11px;font-weight:600}
+nav button.on{color:var(--b)}
+.bars{display:flex;gap:6px;align-items:flex-end;height:110px}
+.bar{flex:1;display:flex;flex-direction:column-reverse;height:100%;text-align:center}
+.bar div{width:100%}.bar span{font-size:11px;color:var(--mu);margin-top:3px}
+.it{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--bd)}.it:last-child{border:0}
+.t{font-weight:600}.s{font-size:13px;color:var(--mu)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+</style></head><body>
+<main id="app"></main>
+<nav id="nav"></nav>
+<script>
+const K='hoopslab-v1';
+let S={muscu:[],basket:[],course:[],prog:[],draft:[]};
+try{const r=localStorage.getItem(K);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const td=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const $=i=>document.getElementById(i), v=i=>$(i).value, n=i=>parseFloat(v(i))||0;
+const ago=d=>Math.round((new Date(td())-new Date(d))/864e5);
+const fd=d=>new Date(d).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'});
+const ton=s=>s.ex.reduce((a,e)=>a+e.sets*e.reps*e.kg,0);
+const pace=(km,min)=>{if(!km)return'-';const p=min/km;return Math.floor(p)+"'"+String(Math.round((p%1)*60)).padStart(2,'0')+'"/km'};
+const COL={basket:'var(--b)',muscu:'var(--m)',course:'var(--c)'};
+let tab='home';
+const TABS=[['home','Accueil'],['muscu','Muscu'],['basket','Basket'],['course','Course'],['prog','Programmes']];
+function go(t){tab=t;render()}
+function del(k,id){S[k]=S[k].filter(x=>x.id!==id);save();render()}
+const ID=()=>Date.now()+Math.random();
+const today=()=>`<input type="date" id="d" value="${td()}">`;
+
+function home(){
+  const days=[...Array(7)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-(6-i));d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)});
+  const per=k=>d=>S[k].filter(x=>x.date===d).reduce((a,x)=>a+(x.min||0),0);
+  const tot=days.map(d=>({d,b:per('basket')(d),m:per('muscu')(d),c:per('course')(d)}));
+  const mx=Math.max(60,...tot.map(t=>t.b+t.m+t.c));
+  const w=k=>S[k].filter(x=>ago(x.date)<7&&ago(x.date)>=0);
+  const sess=w('basket').length+w('muscu').length+w('course').length;
+  const kg=w('muscu').reduce((a,s)=>a+ton(s),0), km=w('course').reduce((a,x)=>a+x.km,0);
+  const mb=w('basket').reduce((a,x)=>a+x.min,0);
+  return `<h1>🏀 Hoops Lab</h1>
+  <h2>7 derniers jours</h2>
+  <div class="grid">
+   <div class="card"><div class="k">${sess}</div><div class="l">séances</div></div>
+   <div class="card"><div class="k">${Math.round(kg).toLocaleString('fr-FR')} kg</div><div class="l">volume muscu</div></div>
+   <div class="card"><div class="k">${mb} min</div><div class="l">basket</div></div>
+   <div class="card"><div class="k">${km.toFixed(1)} km</div><div class="l">course</div></div>
+  </div>
+  <div class="card"><div class="bars">${tot.map(t=>`<div class="bar"><span>${new Date(t.d).toLocaleDateString('fr-FR',{weekday:'narrow'})}</span>
+   ${['b','m','c'].map(k=>`<div style="height:${t[k]/mx*88}px;background:${COL[{b:'basket',m:'muscu',c:'course'}[k]]}"></div>`).join('')}</div>`).join('')}</div>
+   <div class="s" style="margin-top:8px"><span class="dot" style="background:var(--b)"></span>Basket <span class="dot" style="background:var(--m);margin-left:8px"></span>Muscu <span class="dot" style="background:var(--c);margin-left:8px"></span>Course · minutes/jour</div></div>
+  <h2>Sauvegarde</h2>
+  <div class="card"><div class="s" style="margin-bottom:6px">Tes données restent dans ce navigateur. Copie ce texte pour les sauvegarder ou les transférer.</div>
+  <textarea id="bk">${esc(JSON.stringify(S))}</textarea>
+  <div class="row" style="margin-top:6px"><button class="g" onclick="imp()">Importer le texte ci-dessus</button></div></div>`;
+}
+function imp(){try{const o=JSON.parse(v('bk'));S=Object.assign({muscu:[],basket:[],course:[],prog:[],draft:[]},o);save();render()}catch(e){alert}}
+
+function records(){
+  const r={};S.muscu.forEach(s=>s.ex.forEach(e=>{if(!r[e.name]||e.kg>r[e.name])r[e.name]=e.kg}));
+  return Object.entries(r).sort((a,b)=>b[1]-a[1]).slice(0,6);
+}
+function muscu(){
+  const rec=records();
+  return `<h1>💪 Musculation</h1>
+  <div class="card">
+   <div class="row">${today()}<input id="mn" placeholder="Séance (ex. Push)"><input id="mm" type="number" placeholder="min" style="width:80px"></div>
+   ${S.prog.length?`<div class="row"><select id="ps"><option value="">Charger un programme…</option>${S.prog.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select><button class="g" style="width:90px" onclick="loadProg()">OK</button></div>`:''}
+   <div class="row"><input id="en" placeholder="Exercice" list="exl"><datalist id="exl">${[...new Set(S.muscu.flatMap(s=>s.ex.map(e=>e.name)))].map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div>
+   <div class="row"><input id="es" type="number" placeholder="Séries"><input id="er" type="number" placeholder="Reps"><input id="ek" type="number" step="0.5" placeholder="kg"><button style="width:48px;flex:none" onclick="addEx()">+</button></div>
+   ${S.draft.map((e,i)=>`<div class="it"><div>${esc(e.name)} <span class="s">${e.sets}×${e.reps} @ ${e.kg} kg</span></div><button class="x" onclick="S.draft.splice(${i},1);save();render()">✕</button></div>`).join('')}
+   <button style="margin-top:8px" onclick="saveM()">Enregistrer la séance</button></div>
+  ${rec.length?`<h2>Records (charge max)</h2><div class="card">${rec.map(([a,b])=>`<div class="it"><span>${esc(a)}</span><b>${b} kg</b></div>`).join('')}</div>`:''}
+  <h2>Historique</h2>${S.muscu.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(s=>`<div class="card"><div class="it" style="border:0;padding:0"><div><div class="t">${esc(s.name||'Séance')} <span class="s">· ${fd(s.date)}${s.min?' · '+s.min+' min':''}</span></div><div class="s">${Math.round(ton(s)).toLocaleString('fr-FR')} kg de volume</div></div><button class="x" onclick="del('muscu',${s.id})">✕</button></div>
+  <div class="s" style="margin-top:6px">${s.ex.map(e=>`${esc(e.name)} ${e.sets}×${e.reps}@${e.kg}`).join(' · ')}</div></div>`).join('')||'<div class="s">Aucune séance.</div>'}`;
+}
+function addEx(){const name=v('en').trim();if(!name)return;keep();S.draft.push({name,sets:n('es')||1,reps:n('er')||1,kg:n('ek')});save();render()}
+function keep(){S.dn=v('mn');S.dm=v('mm')}
+function saveM(){if(!S.draft.length)return;S.muscu.push({id:ID(),date:v('d'),name:v('mn'),min:n('mm'),ex:S.draft});S.draft=[];S.dn='';S.dm='';save();render()}
+function loadProg(){const p=S.prog.find(x=>String(x.id)===v('ps'));if(!p)return;S.draft=p.ex.map(e=>({...e}));S.dn=p.name;save();render();$('mn').value=p.name}
+
+function basket(){
+  const m=S.basket.filter(x=>x.type==='Match'&&x.pts!=null);
+  const av=k=>m.length?(m.reduce((a,x)=>a+(x[k]||0),0)/m.length).toFixed(1):'-';
+  return `<h1>🏀 Basket</h1>
+  ${m.length?`<div class="grid" style="grid-template-columns:repeat(4,1fr)"><div class="card"><div class="k">${m.length}</div><div class="l">matchs</div></div><div class="card"><div class="k">${av('pts')}</div><div class="l">pts</div></div><div class="card"><div class="k">${av('reb')}</div><div class="l">reb</div></div><div class="card"><div class="k">${av('ast')}</div><div class="l">pds</div></div></div>`:''}
+  <div class="card">
+   <div class="row">${today()}<select id="bt"><option>Entraînement</option><option>Match</option><option>Shooting</option><option>Individuel</option></select></div>
+   <div class="row"><input id="bm" type="number" placeholder="Durée (min)"><input id="br" type="number" min="1" max="10" placeholder="RPE /10"></div>
+   <div class="row"><input id="bp" type="number" placeholder="Pts"><input id="bb" type="number" placeholder="Reb"><input id="ba" type="number" placeholder="Pds"></div>
+   <div class="row"><input id="bn" placeholder="Notes (adversaire, ressenti, travail…)"></div>
+   <button onclick="saveB()">Ajouter</button></div>
+  <h2>Historique</h2>${S.basket.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(x=>`<div class="it"><div><div class="t">${esc(x.type)} <span class="s">· ${fd(x.date)}</span></div><div class="s">${x.min} min${x.rpe?' · RPE '+x.rpe:''}${x.pts!=null?` · ${x.pts} pts ${x.reb||0} reb ${x.ast||0} pds`:''}${x.note?' · '+esc(x.note):''}</div></div><button class="x" onclick="del('basket',${x.id})">✕</button></div>`).join('')||'<div class="s">Aucune séance.</div>'}`;
+}
+function saveB(){const t=v('bt'),st=v('bp')!=='';S.basket.push({id:ID(),date:v('d'),type:t,min:n('bm'),rpe:n('br'),pts:st?n('bp'):null,reb:n('bb'),ast:n('ba'),note:v('bn')});save();render()}
+
+function course(){
+  const tk=S.course.reduce((a,x)=>a+x.km,0);
+  return `<h1>🏃 Course</h1>
+  <div class="grid"><div class="card"><div class="k">${tk.toFixed(1)} km</div><div class="l">total</div></div><div class="card"><div class="k">${S.course.length}</div><div class="l">sorties</div></div></div>
+  <div class="card">
+   <div class="row">${today()}<select id="ct"><option>Footing</option><option>Fractionné</option><option>Sortie longue</option><option>Côtes</option><option>Course</option></select></div>
+   <div class="row"><input id="ck" type="number" step="0.01" placeholder="Distance (km)"><input id="cm" type="number" step="0.1" placeholder="Durée (min)"></div>
+   <button onclick="saveC()">Ajouter</button></div>
+  <h2>Historique</h2>${S.course.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(x=>`<div class="it"><div><div class="t">${esc(x.type)} <span class="s">· ${fd(x.date)}</span></div><div class="s">${x.km} km · ${x.min} min · ${pace(x.km,x.min)}</div></div><button class="x" onclick="del('course',${x.id})">✕</button></div>`).join('')||'<div class="s">Aucune sortie.</div>'}`;
+}
+function saveC(){if(!n('ck'))return;S.course.push({id:ID(),date:v('d'),type:v('ct'),km:n('ck'),min:n('cm')});save();render()}
+
+function prog(){
+  return `<h1>📋 Programmes</h1>
+  <div class="card"><input id="pn" placeholder="Nom (ex. Push A)" style="margin-bottom:6px">
+  <textarea id="pt" placeholder="Un exercice par ligne :&#10;Développé couché 4x8 70&#10;Squat 4x6 90"></textarea>
+  <button style="margin-top:6px" onclick="saveP()">Créer le programme</button></div>
+  ${S.prog.map(p=>`<div class="card"><div class="it" style="border:0;padding:0"><div class="t">${esc(p.name)}</div><button class="x" onclick="del('prog',${p.id})">✕</button></div>
+  <div class="s">${p.ex.map(e=>`${esc(e.name)} ${e.sets}×${e.reps}${e.kg?'@'+e.kg:''}`).join(' · ')}</div>
+  <button class="g" style="margin-top:8px" onclick="useP(${p.id})">Lancer la séance</button></div>`).join('')}`;
+}
+function saveP(){
+  const ex=v('pt').split('\n').map(l=>l.trim().match(/^(.+?)\s+(\d+)\s*[x×]\s*(\d+)(?:\s+([\d.,]+))?/)).filter(Boolean).map(m=>({name:m[1],sets:+m[2],reps:+m[3],kg:parseFloat((m[4]||'0').replace(',','.'))}));
+  if(!v('pn').trim()||!ex.length)return;S.prog.push({id:ID(),name:v('pn').trim(),ex});save();render()}
+function useP(id){const p=S.prog.find(x=>x.id===id);S.draft=p.ex.map(e=>({...e}));save();go('muscu');$('mn').value=p.name}
+
+function render(){
+  $('app').innerHTML={home,muscu,basket,course,prog}[tab]();
+  $('nav').innerHTML=TABS.map(([k,l])=>`<button class="${k===tab?'on':''}" onclick="go('${k}')">${l}</button>`).join('');
+  if(tab==='muscu'&&S.dn){$('mn').value=S.dn;} if(tab==='muscu'&&S.dm)$('mm').value=S.dm;
+}
+render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
